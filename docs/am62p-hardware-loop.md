@@ -39,6 +39,20 @@ SSH) must run on beerus**, not m920x. Copy build artifacts `m920x → Mac → be
 which the machine config already selects). Boots from **eMMC (MMC1)**.
 `MACHINE=verdin-am62p`, kernel `linux-toradex-ti`, bootloader `u-boot-toradex-ti`.
 
+### On-device access (SSH) — for on-target work (rauc install, rollback)
+Once an A/B image is booted, drive the board over the network (nicer than serial
+for `rauc install` / `rauc status` / `fw_printenv`). Add a `verdin` alias to your
+`~/.ssh/config` (dev board: host keys change every reflash, so don't persist them):
+```
+Host verdin
+  HostName 192.168.1.10        # the board's DHCP lease (find via arp/ping from beerus)
+  User torizon
+  StrictHostKeyChecking no
+  UserKnownHostsFile /dev/null
+```
+change at first login — do it over serial, then add your SSH pubkey to
+see the project's private notes. NEVER script the password into `sudo`.
+
 ### Serial console (beerus)
 Yavia debug bridge = **Silicon Labs CP2105 dual UART**:
 - `/dev/ttyUSB0` (CP2105 interface 0) = **A53 Linux/U-Boot console** — use this.
