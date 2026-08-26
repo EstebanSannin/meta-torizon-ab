@@ -107,7 +107,6 @@ CORE_IMAGE_BASE_INSTALL:append = " \
     resize-data-helper \
 "
 
-# with no manual first-boot setup (counterpart of the in-tree dev signing keys).
 
 # The OS-update engine is backend-specific (selected by the distro).
 CORE_IMAGE_BASE_INSTALL:append:torizon-ab-swupdate = " swupdate"

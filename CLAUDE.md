@@ -131,4 +131,6 @@ commands, and every gotcha are in `docs/am62p-hardware-loop.md`.
 
 - Dev signing keys shipped in-tree (`recipes-images/bundle/files/`,
   `recipes-support/rauc/files/keyring.pem`) are **NOT for production**.
+  resets runtime state (data partition + boot-env) but is **not** a factory reset
+  added to an image. Do not reintroduce a recipe that installs access into the
 - Prefer changes that keep the two backends symmetric behind the seam.

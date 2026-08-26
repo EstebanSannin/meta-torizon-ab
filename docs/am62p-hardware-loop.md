@@ -50,14 +50,31 @@ Host verdin
   StrictHostKeyChecking no
   UserKnownHostsFile /dev/null
 ```
-change at first login — do it over serial, then add your SSH pubkey to
-see the project's private notes. NEVER script the password into `sudo`.
+sudo, and no provisioning identity, so the deployed artifact is bit-identical to the
+
+```sh
+# on beerus (serial port per the board — see the table below):
+```
+
+provisioning state without a reflash, use
+partition + boot-env only — **not** a factory reset; a reflash is the only true
 
 ### Serial console (beerus)
-Yavia debug bridge = **Silicon Labs CP2105 dual UART**:
-- `/dev/ttyUSB0` (CP2105 interface 0) = **A53 Linux/U-Boot console** — use this.
-- `/dev/ttyUSB1` (interface 1) = secondary UART, dead.
-- **115200 8N1.** Only one reader at a time — kill stray `cat /dev/ttyUSB0` first.
+Yavia debug bridge = **Silicon Labs CP2105 dual UART**: interface 0 = **A53
+Linux/U-Boot console** (use this), interface 1 = secondary UART, dead. **115200
+8N1.** Only one reader at a time — kill any stray `cat` on the port first.
+
+The `ttyUSBn` index depends on enumeration order. **On the current two-board
+bench** (both a Verdin iMX8MP and a Verdin AM62P wired to beerus):
+
+| Board  | Console (CP2105 if0) | Dead sibling (if1) |
+|--------|----------------------|--------------------|
+| iMX8MP | `/dev/ttyUSB3`       | —                  |
+| AM62P  | `/dev/ttyUSB4`       | `/dev/ttyUSB5`     |
+
+**Never open `/dev/ttyUSB5`** (the AM62P bridge's dead interface). With a single
+AM62P board attached the console enumerates as `/dev/ttyUSB0` (as in the flashing
+commands below — adjust to `ttyUSB4` on the two-board bench).
 
 Quick capture (raw, non-interactive):
 ```sh

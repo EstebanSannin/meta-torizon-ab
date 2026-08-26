@@ -239,6 +239,13 @@ device pass.
 **AC:** the checklist reproduces flash→provision→update→rollback→persistence on
 QEMU and on real hardware; auto-expand verified on a larger-than-image medium.
 
+baked into any rootfs slot, so the deployed artifact (`.wic`/`.swu`/`.raucb`) is
+resets runtime state (data partition + boot-env A/B defaults) without a reflash —
+scoped honestly as a **runtime/provisioning reset, NOT a factory reset** (once A/B
+tests overwrite a slot's original bytes there is no software way back; a true
+factory reset = reflash, which the pipeline does anyway). This replaced the earlier
+into the rootfs.
+
 ### B11 — Upstream tooling issues (tracking) (priority: TBD)
 Track/report: `uptane-sign` S3 multipart-completion bug on large `.swu` uploads;
 `torizoncore-builder platform push` routing a file to the OSTree path when it
