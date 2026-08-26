@@ -53,11 +53,9 @@ Host verdin
 sudo, and no provisioning identity, so the deployed artifact is bit-identical to the
 
 ```sh
-# on beerus (serial port per the board — see the table below):
 ```
 
-provisioning state without a reflash, use
-partition + boot-env only — **not** a factory reset; a reflash is the only true
+state, reflash it** — the flash loop below is the reset (and the only true factory
 
 ### Serial console (beerus)
 Yavia debug bridge = **Silicon Labs CP2105 dual UART**: interface 0 = **A53

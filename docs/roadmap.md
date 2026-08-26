@@ -240,11 +240,17 @@ device pass.
 QEMU and on real hardware; auto-expand verified on a larger-than-image medium.
 
 baked into any rootfs slot, so the deployed artifact (`.wic`/`.swu`/`.raucb`) is
-resets runtime state (data partition + boot-env A/B defaults) without a reflash —
-scoped honestly as a **runtime/provisioning reset, NOT a factory reset** (once A/B
-tests overwrite a slot's original bytes there is no software way back; a true
-factory reset = reflash, which the pipeline does anyway). This replaced the earlier
+**data partition** — never a rootfs slot; a reflash removes it. HW-validated on both
 into the rootfs.
+
+**Reset = reflash (by design).** To restore a device to a clean state, reflash it;
+since the pipeline reflashes for each test image, reflash *is* the reset (and the
+defaults → pre-persist initramfs shell → wipe data partition → re-seed) was
+prototyped and worked on am62p, but driving the transient initramfs debug shell
+over serial proved brittle, so it was dropped. **Backlog:** an SSH/console-driven
+reset (reformat the data partition or clear the `/etc` overlay upper + `/home` +
+`/var/sota`, and `fw_setenv` the boot-env) for a clean provisioning start without a
+full reflash — avoids the initramfs shell entirely.
 
 ### B11 — Upstream tooling issues (tracking) (priority: TBD)
 Track/report: `uptane-sign` S3 multipart-completion bug on large `.swu` uploads;
