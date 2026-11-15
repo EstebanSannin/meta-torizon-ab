@@ -16,6 +16,11 @@ SRC_URI:append:torizon-ab-rauc     = " file://rauc_actions.sh"
 
 DEPENDS:append:torizon-ab = " jq-native"
 
+# meta-torizon's recipe skips itself unless DISTRO_FEATURES has 'sota', its marker
+# for a Torizon OS distro. Our distros leave 'sota' out on purpose (it brings in
+# OSTree), so set it for this recipe only; nothing else here reads it.
+DISTRO_FEATURES:append:torizon-ab = " sota"
+
 # Per-backend action handler + delivered payload filename (used in the JSON).
 TORIZON_AB_UPDATE_HANDLER:torizon-ab-swupdate = "/usr/bin/swupdate_actions.sh"
 TORIZON_AB_UPDATE_HANDLER:torizon-ab-rauc     = "/usr/bin/rauc_actions.sh"
@@ -37,6 +42,13 @@ do_install:append:torizon-ab-rauc () {
 do_install:append:torizon-ab () {
     local machine="${MACHINE}"
     local secfile=${D}${libdir}/sota/secondaries.json
+
+    # Both handlers source common_actions.sh. meta-torizon-bsp installs it only
+    # next to a real bootloader or fuse handler, which x86 does not have.
+    if [ ! -e ${D}${bindir}/common_actions.sh ]; then
+        install -d ${D}${bindir}
+        install -m 0644 ${UNPACKDIR}/common_actions.sh ${D}${bindir}/common_actions.sh
+    fi
 
     # On x86 there is no U-Boot, so the bootloader secondary (bl_actions.sh via
     # fw_printenv/fw_setenv) is non-functional and errors every aktualizr cycle.
@@ -65,10 +77,14 @@ do_install:append:torizon-ab () {
     install -m 0644 ${WORKDIR}/secondaries-ab.json "$secfile"
 }
 
+FILES:${PN}:append:torizon-ab = " ${bindir}/common_actions.sh"
 FILES:${PN}:append:torizon-ab-swupdate = " ${bindir}/swupdate_actions.sh"
 FILES:${PN}:append:torizon-ab-rauc     = " ${bindir}/rauc_actions.sh"
 
-# swupdate_actions.sh sources common_actions.sh (base) + /usr/lib/torizon-ab/
-# bootenv.sh (per-machine grub-ab/uboot-ab). rauc_actions.sh drives RAUC directly.
+# swupdate_actions.sh sources common_actions.sh + /usr/lib/torizon-ab/bootenv.sh
+# (per-machine grub-ab/uboot-ab). rauc_actions.sh drives RAUC directly. The tools
+# both handlers and common_actions.sh use are no longer pulled in by the base
+# recipe on machines without a real bootloader handler.
+RDEPENDS:${PN}:append:torizon-ab = " bash coreutils sed util-linux"
 RDEPENDS:${PN}:append:torizon-ab-swupdate = " swupdate torizon-ab-bootenv"
 RDEPENDS:${PN}:append:torizon-ab-rauc     = " rauc"
