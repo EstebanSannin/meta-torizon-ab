@@ -19,6 +19,7 @@ RAUC_COMPATIBLE ??= "torizon-ab-rauc-${MACHINE}"
 RAUC_SYSTEM_BOOTLOADER                   ?= "grub"
 RAUC_SYSTEM_BOOTLOADER:k3                = "uboot"
 RAUC_SYSTEM_BOOTLOADER:mx8mp-generic-bsp = "uboot"
+RAUC_SYSTEM_BOOTLOADER:mx6dl-generic-bsp = "uboot"
 
 # The base recipe installs the example system.conf; overwrite it with ours.
 # The [system] bootloader line differs by backend; the grubenv path is emitted

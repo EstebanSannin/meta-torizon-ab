@@ -9,7 +9,7 @@
 # This body then loads the kernel/dtb/initramfs from that slot and boots. It owns
 # NO per-machine constant: the mmc device (${devnum}), load addresses, carrier
 # ${fdtfile}, and booti auto-decompression all come from the board's own U-Boot
-# env; the kernel image name, DTB subdir and boot command come from stable
+# env (32-bit ARM boots a self-decompressing zImage with bootz); the kernel image name, DTB subdir and boot command come from stable
 # machine/kernel metadata (build-time placeholders). See docs/uboot-rauc-porting.md.
 
 # Resolve the slot's partition NUMBER from its GPT label (no hardcoded partnums).
@@ -42,5 +42,6 @@ ext4load mmc ${devnum}:${slotpart} ${fdt_addr_r} ${dtbpath}
 ext4load mmc ${devnum}:${slotpart} ${ramdisk_addr_r} /boot/initramfs
 setenv ramdisk_size ${filesize}
 
-# booti auto-decompresses the compressed Image at ${loadaddr} via kernel_comp_addr_r.
+# booti (arm64) auto-decompresses the compressed Image at ${loadaddr} via
+# kernel_comp_addr_r; bootz (arm) boots a self-decompressing zImage.
 @@KERNEL_BOOTCMD@@ ${loadaddr} ${ramdisk_addr_r}:${ramdisk_size} ${fdt_addr_r}

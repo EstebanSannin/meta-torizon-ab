@@ -46,6 +46,28 @@ appends) and a `linux-toradex` squashfs fragment.
 
 ---
 
+## Colibri iMX6 — first 32-bit machine (In progress)
+
+Fourth machine, `colibri-imx6` (NXP i.MX6DL/S, armv7, U-Boot, 4 GB eMMC), both
+backends, on Torizon OS 8. Branch `feat/colibri-imx6` (meta-torizon-ab +
+torizon-ab-manifest). Ported from code; no board yet.
+
+- Machine data only: `mx6dl-generic-bsp` family wiring (wks, wic, glue,
+  `IMAGE_BOOT_FILES`, RAUC `bootloader=uboot`), `COMPATIBLE_MACHINE`, DTB from U-Boot's own
+  `${fdtfile}` (module revision + `fdt_board`), squashfs fragment for `linux-toradex-upstream`.
+  Boot flow unchanged: `bootz` + `zImage` + `nxp/imx/` come from the BSP metadata.
+- Per-machine disk sizes (`TORIZON_AB_{BOOT,SLOT,DATA}_SIZE`, `.wks.in`) with an
+  `IMAGE_ROOTFS_MAXSIZE` guard; colibri-imx6 uses 1280 MiB slots + 512 MiB data.
+- Needs meta-toradex-bsp `wrynose-8.0` (pinned U-Boot 2026.07, not `main` at
+  AUTOREV). Upstream Torizon 8 does not build on that tag yet; meta-torizon-ab
+  carries three small workarounds (dangling device-tree-overlays bbappends masked,
+  `mwifiexap` dropped, duplicate `firmware-nxp-wifi-nxp8997-sdio` package).
+- **AC:** both distros build (`torizon-minimal-ab` + payload); `.wic` fits the
+  eMMC; on hardware: flash, boot slot A, local A→B, rollback; then CI matrix, and
+  workflow `VALIDATED` after the hardware test.
+
+---
+
 ## Delivered (Done)
 
 These are already implemented and validated on `genericx86-64` (QEMU) unless noted.

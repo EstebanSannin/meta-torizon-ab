@@ -50,11 +50,15 @@ machine. That is the whole trick.
 All set by the **machine/kernel recipes** (not by any boot script), so they are
 stable and vendor-neutral — every BSP that builds a kernel sets them:
 
-| Variable | Meaning | am62p | imx8mp |
-|---|---|---|---|
-| `KERNEL_IMAGETYPE` | kernel image filename | `Image.gz` | `Image.gz` |
-| `KERNEL_DTB_PREFIX` | vendor DTB subdir | `ti/` | `freescale/` |
-| `KERNEL_BOOTCMD` | arch boot command | `booti` | `booti` |
+| Variable | Meaning | am62p | imx8mp | colibri-imx6 |
+|---|---|---|---|---|
+| `KERNEL_IMAGETYPE` | kernel image filename | `Image.gz` | `Image.gz` | `zImage` |
+| `KERNEL_DTB_PREFIX` | vendor DTB subdir | `ti/` | `freescale/` | `nxp/imx/` |
+| `KERNEL_BOOTCMD` | arch boot command | `booti` | `booti` | `bootz` |
+
+`KERNEL_BOOTCMD` follows the architecture like the BSP's `u-boot-distro-boot`
+(`bootz` on 32-bit ARM, `booti` on aarch64); a zImage decompresses itself, so
+`kernel_comp_addr_r` is only needed for `booti`.
 
 The **DTB path** varies only in whether the vendor kernel installs under
 `/boot/<prefix>/` (e.g. `/boot/freescale/…`) or `/boot/dtb/<prefix>/` (e.g.
@@ -95,8 +99,10 @@ TORIZON_AB_FDTFILE ??= "${UBOOT_DTB_NAME}"
 TORIZON_AB_FDTFILE:verdin-imx8mp = "imx8mp-verdin-wifi-dahlia.dtb"   # our carrier
 ```
 
-A runtime override (`${ab_fdtfile}` in the U-Boot env) takes precedence over the
-baked value, so a field unit on a different carrier can be corrected without a
+Where the board's U-Boot computes the DTB from facts it reads (not a carrier
+guess), set `TORIZON_AB_FDTFILE = "${fdtfile}"` to keep U-Boot's value (colibri-imx6
+does, see below). A runtime override (`${ab_fdtfile}` in the U-Boot env) takes
+precedence over the baked value, so a field unit on a different carrier can be corrected without a
 rebuild. **When porting, set `TORIZON_AB_FDTFILE` to the carrier you actually
 deploy on** — it is the single thing you must get right per deployment.
 
@@ -149,10 +155,18 @@ builds a device-tree kernel), porting is:
    [the carrier device tree](#the-one-genuine-per-deployment-value-the-carrier-device-tree)).
    It defaults to `${UBOOT_DTB_NAME}`; override it if that isn't your carrier.
 3. Add the family-scoped wiring **only if the SoC family is new** (mirror `:k3` /
-   `:mx8mp-generic-bsp`): `WKS_FILE` + wic `IMAGE_FSTYPES` in
-   `torizon-ab-rauc.conf`, `RAUC_SYSTEM_BOOTLOADER = "uboot"` in
-   `rauc-conf.bbappend`, and install `rauc-uboot-ab` in `torizon-ab-base.inc`.
-   A machine in an **existing** family (another `k3` / i.MX) needs only steps 1–2.
+   `:mx8mp-generic-bsp` / `:mx6dl-generic-bsp`): `WKS_FILE` + wic `IMAGE_FSTYPES`
+   in both distro confs (`torizon-ab-rauc.conf`, `torizon-ab.conf`),
+   `RAUC_SYSTEM_BOOTLOADER = "uboot"` in `rauc-conf.bbappend`, and in
+   `torizon-ab-base.inc` the glue (`rauc-uboot-ab` / `uboot-ab`) plus its
+   `IMAGE_BOOT_FILES` entry. The wic's dependency on the boot script is derived
+   from `IMAGE_BOOT_FILES`, and device trees are installed on every ARM machine.
+   A machine in an **existing** family (another `k3` / i.MX8MP) needs only steps 1–2.
+3a. **Check the disk fits.** The default layout (128 MiB boot, 2 × 1536 MiB slots,
+   1024 MiB data) needs ~4.2 GB. On a smaller eMMC set `TORIZON_AB_SLOT_SIZE` /
+   `TORIZON_AB_DATA_SIZE` for the machine in `torizon-ab-common.inc` (colibri-imx6:
+   1280 / 512). The slot must hold the rootfs ext4 (~1.5× its content);
+   `IMAGE_ROOTFS_MAXSIZE` fails the build if it does not.
 4. Add the kernel's squashfs config fragment if that kernel recipe isn't already
    covered (`recipes-kernel/linux/<kernel>_%.bbappend` → `rauc-squashfs.cfg`).
 5. Build-green + static check (no board):
@@ -162,8 +176,8 @@ builds a device-tree kernel), porting is:
 6. On hardware: M0 flash → M1 boot slot A → M2 `rauc install` A↔B → M3 rollback →
    M4 cloud OTA (M2–M4 are machine-agnostic — reuse `docs/rauc-cloud-test.md`).
 
-Apart from `TORIZON_AB_FDTFILE` (the carrier, step 2), there is **no per-machine
-boot data to write.** If a *kernel* fact is genuinely absent (e.g. a board that
+Apart from `TORIZON_AB_FDTFILE` (the carrier, step 2) and, on small disks, the
+slot sizes (step 3a), there is **no per-machine boot data to write.** If a *kernel* fact is genuinely absent (e.g. a board that
 sets none of the `KERNEL_*` vars), fix it in that machine's conf where it belongs
 — do **not** add a per-machine override here.
 
@@ -172,6 +186,39 @@ sets none of the `KERNEL_*` vars), fix it in that machine's conf where it belong
 At the U-Boot prompt: `mmc list` (eMMC device), `part list mmc <dev>` (slot
 labels present), `printenv fdtfile kernel_comp_addr_r loadaddr` (carrier dtb +
 auto-decompress available). These confirm the runtime vars the script relies on.
+
+### Example: colibri-imx6, the first 32-bit machine
+
+Ported from code only (no board yet; U-Boot facts read from `colibri_imx6_defconfig`
+and `include/configs/colibri_imx6.h` at the U-Boot that meta-toradex-bsp
+wrynose-8.0 pins, v2026.07):
+
+- Machine data from the BSP: `zImage`, `nxp/imx/`, `bootz` (above). Family token
+  `mx6dl-generic-bsp`. Kernel `linux-toradex-upstream` (squashfs fragment for RAUC
+  in its bbappend).
+- Boot firmware: SPL at block 2 and `u-boot.img` at block 138 of the eMMC **boot0**
+  HW partition, so the GPT in the user area is free. U-Boot env in boot0 at
+  `-0x2200`, size `0x2000` (`CONFIG_ENV_OFFSET=0xFFFFDE00`), the same as the BSP's
+  `fw_env.config` (`/dev/emmc-boot0 -0x2200 0x2000`).
+- `CONFIG_BOOTCOUNT_LIMIT` + `BOOTCOUNT_ENV` are on, so `altbootcmd` rollback works
+  as on the Verdins. `CMD_PART`/`CMD_EXT4` come with `DISTRO_DEFAULTS`.
+- Load addresses (`kernel_addr_r`/`loadaddr` 0x14200000, `fdt_addr_r` 0x18200000,
+  `ramdisk_addr_r` 0x18400000, `bootm_size` 0x10000000) all sit in the first
+  256 MB, so they fit the smallest module.
+- eMMC is `mmc 0`; legacy `distro_bootcmd` scans `mmc 1` (SD card) first, so an SD
+  card with a `boot.scr` wins, as with stock images. `${devnum}` follows whichever
+  device the script came from.
+- Carrier DTB: **U-Boot's own `${fdtfile}`** (`TORIZON_AB_FDTFILE = "${fdtfile}"`).
+  Here it is not an auto-detection guess: U-Boot reads the module revision from
+  hardware (`${variant}` = `-v1.2` on V1.2 modules, which need
+  `imx6dl-colibri-v1.2-*.dtb`) and takes the carrier from the static `fdt_board`
+  env (default `eval-v3`). A fixed name would boot V1.2 modules with the wrong DTB.
+  On another carrier, set `fdt_board` as with stock images. Like the Verdins, the
+  A/B boot script does not apply the BSP's default overlays (here
+  `imx6dl-colibri-vga.dtbo`).
+- 4 GB eMMC: slots 1280 MiB, data 512 MiB minimum (step 3a).
+- Torizon drops the iMX6S 256 MB product IDs (0014, 0016) from its Tezi images
+  (`torizon-image-machine.bbclass`); test on a 512 MB module.
 
 ---
 
