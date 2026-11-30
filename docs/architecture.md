@@ -30,7 +30,8 @@ applies an opaque payload to the inactive slot. The backend is chosen by distro:
 | Slot identity | ext4 FS label `otaroot_a`/`otaroot_b` | GPT PARTLABEL `rootfs_a`/`rootfs_b` |
 | Slot write | SWUpdate raw-write + `e2label` relabel | `rauc install` raw-write (no relabel) |
 | Boot select / rollback | hand-rolled grubenv `bootcount`/`bootlimit` (`files/wic/grub.cfg`) | RAUC's GRUB backend `ORDER`/`_OK`/`_TRY` (`files/wic/grub-rauc.cfg`) |
-| WKS | `files/wic/torizon-ab-x86.wks` | `files/wic/torizon-ab-rauc-x86.wks` |
+| WKS (x86) | `files/wic/torizon-ab-x86.wks.in` | `files/wic/torizon-ab-rauc-x86.wks.in` |
+| WKS (U-Boot) | `files/wic/torizon-ab-swupdate-uboot.wks.in` | `files/wic/torizon-ab-rauc-uboot.wks.in` |
 
 Everything **above the seam** is shared: the distro foundation, images,
 persistence, initramfs, data auto-expand, udev slot ignore-list, pending-reboot,
@@ -65,7 +66,7 @@ otherwise inject — `aktualizr-torizon`, `rac`, `tzn-mqtt`, `auto-provisioning`
 `torizon-ab-pending-reboot`, `resize-data-helper`, `os-release`, and the kernel/initramfs —
 plus the **backend-specific** updater + bootloader glue:
 
-- SWUpdate: `swupdate` + `grub-ab` (x86) / `uboot-ab` (imx8mp).
+- SWUpdate: `swupdate` + `grub-ab` (x86) / `uboot-ab` (U-Boot machines).
 - RAUC:     `rauc` + `rauc-conf` + `rauc-grub-ab` (x86).
 
 Image recipes: `torizon-minimal-ab` (no container engine) and `torizon-docker-ab`
@@ -87,8 +88,9 @@ target at install time; this is added by
 
 ### Partition layout
 Both backends use the same four-partition GPT layout; only the **rootfs-slot
-identity** differs. SWUpdate uses `files/wic/torizon-ab-x86.wks`; RAUC uses
-`files/wic/torizon-ab-rauc-x86.wks`.
+identity** differs. SWUpdate uses `files/wic/torizon-ab-x86.wks.in`; RAUC uses
+`files/wic/torizon-ab-rauc-x86.wks.in` (U-Boot machines: the `-uboot.wks.in` pair,
+with a FAT `boot` partition carrying only `boot.scr` instead of the ESP).
 
 <a name="partition-layout"></a>
 
@@ -106,8 +108,22 @@ so the automounter (usermount/udisks2) leaves the inactive slot alone — otherw
 `rauc install` would fail with the slot "busy" (see rauc-decisions D4).
 
 Slots must be **larger than the decompressed rootfs ext4 image** (not the
-compressed payload), which is sized by `IMAGE_OVERHEAD_FACTOR` (~1.5×). Current
-slots are 4 GiB. For production, shrink the rootfs image
+compressed payload), which is sized by `IMAGE_OVERHEAD_FACTOR` (~1.5×).
+
+**Sizes are per machine**, not per `.wks`: the `.wks.in` files take
+`TORIZON_AB_BOOT_SIZE`, `TORIZON_AB_SLOT_SIZE` and `TORIZON_AB_DATA_SIZE` (MiB)
+from `conf/distro/include/torizon-ab-common.inc`, and the image sets
+`IMAGE_ROOTFS_MAXSIZE` to the slot size, so a rootfs that would not fit its slot
+fails the build instead of the update on the device.
+
+| Machines | boot | each slot | data (minimum) | disk |
+|---|---|---|---|---|
+| default (Verdin, 8 GB+ eMMC) | 128 | 1536 | 1024 | ~4.2 GB |
+| x86 (`genericx86-64`, `intel-corei7-64`) | 128 | 4096 | 4096 | ~12 GB |
+| `colibri-imx6` (4 GB eMMC, ~3.6 GiB usable) | 128 | 1280 | 512 | ~3.1 GiB |
+
+The ARM rootfs content is ~0.5–0.6 GB, so its ext4 image (~0.9 GB) fits a
+1280 MiB slot. For production, shrink the rootfs image
 (`IMAGE_OVERHEAD_FACTOR=1` / fixed `IMAGE_ROOTFS_SIZE`) so slots and the payload
 can be smaller.
 
@@ -172,17 +188,17 @@ SWUpdate backend
   recipes-support/swupdate/*                   SWUpdate build config
   recipes-sota/config/files/swupdate_actions.sh   the A/B action handler
   recipes-images/swu/*                         .swu producers + sw-description
-  files/wic/torizon-ab-x86.wks, files/wic/grub.cfg         A/B layout (ext4 labels) + GRUB counting
+  files/wic/torizon-ab-x86.wks.in, files/wic/grub.cfg      A/B layout (ext4 labels) + GRUB counting
   recipes-bsp/grub-ab/*                        grubenv bootstrap, rollback reset, bootenv.sh
   recipes-bsp/grubenv-fw-utils/*               fw_printenv/fw_setenv grubenv wrappers (x86, both backends)
-  recipes-bsp/uboot-ab/*                       U-Boot A/B boot script + env (imx8mp)
+  recipes-bsp/uboot-ab/*                       U-Boot A/B boot script + env (U-Boot machines)
 
 RAUC backend
   recipes-support/rauc/rauc-conf.bbappend      /usr/lib/rauc/system.conf (PARTLABEL slots) + dev keyring
   recipes-support/rauc/files/keyring.pem       dev verification keyring (NOT for production)
   recipes-sota/config/files/rauc_actions.sh    the A/B action handler (rauc install)
   recipes-images/bundle/*                      signed .raucb producer (+ in-tree dev signing keys)
-  files/wic/torizon-ab-rauc-x86.wks, files/wic/grub-rauc.cfg  A/B layout (PARTLABEL) + RAUC GRUB bootchooser
+  files/wic/torizon-ab-rauc-x86.wks.in, files/wic/grub-rauc.cfg  A/B layout (PARTLABEL) + RAUC GRUB bootchooser
   recipes-bsp/rauc-grub-ab/*                   grubenv bootstrap + greenboot `rauc status mark-good`
   recipes-kernel/linux/linux-yocto_%.bbappend  CONFIG_SQUASHFS (+ decompressors, loop)
 ```

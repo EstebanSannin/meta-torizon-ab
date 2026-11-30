@@ -93,3 +93,7 @@ TORIZON_AB_SLOT_SIZE:genericx86-64   = "4096"
 TORIZON_AB_DATA_SIZE:genericx86-64   = "4096"
 TORIZON_AB_SLOT_SIZE:intel-corei7-64 = "4096"
 TORIZON_AB_DATA_SIZE:intel-corei7-64 = "4096"
+# Colibri iMX6: 4 GB eMMC (about 3.6 GiB usable). 128 + 2 x 1280 + 512 MiB =
+# 3.1 GiB; the ARM rootfs is about 0.6 GB, so a slot holds its 1.5x ext4 image.
+TORIZON_AB_SLOT_SIZE:colibri-imx6 = "1280"
+TORIZON_AB_DATA_SIZE:colibri-imx6 = "512"

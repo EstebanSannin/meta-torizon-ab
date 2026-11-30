@@ -18,7 +18,7 @@ inherit systemd
 
 # U-Boot RAUC machines. Adding a new one is usually just this line (the boot
 # script needs no per-machine data); see docs/uboot-rauc-porting.md.
-COMPATIBLE_MACHINE = "verdin-am62p|verdin-imx8mp"
+COMPATIBLE_MACHINE = "verdin-am62p|verdin-imx8mp|colibri-imx6"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
 # fw_setenv/fw_printenv (real U-Boot env) at runtime and the BSP's fw_env.config

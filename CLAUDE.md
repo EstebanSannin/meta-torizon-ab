@@ -24,6 +24,7 @@ The `docs/` folder is treated as first-class — **keep it in sync with behavior
 - **`docs/am62p-hardware-loop.md` — the build → flash → serial loop on real Verdin
   AM62p hardware (m920x/beerus/Tezi). Read this before any hardware task; it is
   the infrastructure everything on-device depends on.**
+- `docs/colibri-imx6-hardware-test.md` — first on-device plan for `colibri-imx6`
 
 ## Invariants — keep these true when editing
 
@@ -85,6 +86,11 @@ is isolated (`grub-ab`/`uboot-ab`, `rauc-grub-ab`/`rauc-uboot-ab`) so each port 
 tractable. **Efficiency follow-up:** the three imx8mp bring-up bugs (mmc index, stock
 `boot.scr` clobber, decompress scratch) all came from `boot.cmd` reimplementing what
 the BSP already does per machine — delegate load+boot to the BSP to erase those axes.
+
+**Third machine family, first 32-bit one: `colibri-imx6`** (i.MX6DL, armv7,
+`zImage`/`bootz`, 4 GB eMMC) builds for both backends from the same glue, with
+smaller per-machine slot sizes (`TORIZON_AB_*_SIZE`, `.wks.in`). Not yet tested on
+hardware; it needs meta-toradex-bsp `wrynose-8.0` (see `docs/roadmap.md`).
 
 **Portability rule (learned the hard way on AM62p):** x86/GRUB/EFI was only a
 bring-up vehicle; the primary targets are ARM SoMs. Never let an x86 assumption
