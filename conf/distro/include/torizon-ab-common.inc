@@ -30,6 +30,14 @@ IMAGE_CLASSES:remove = "image_type_common_torizon image_type_torizon image_types
 # imx8mp's machine conf appends teziimg (+ image_type_tezi, removed above).
 IMAGE_FSTYPES:remove = "teziimg"
 
+# meta-toradex-bsp wrynose-8.0 dropped the device-tree-overlays-* recipes (the
+# overlays now come from the kernel tree). meta-toradex-security and
+# meta-torizon-bsp still carry bbappends for them, which no longer parse. Mask
+# those; drop this once upstream Torizon builds on wrynose-8.0 or later. (Set
+# here, not in layer.conf: local.conf resets BBMASK after the layer confs.)
+BBMASK += "/meta-toradex-security/dynamic-layers/meta-toradex-bsp/.*/device-tree-overlays-(imx|mainline)_%\.bbappend"
+BBMASK += "/meta-torizon-bsp/dynamic-layers/meta-toradex-bsp/meta-toradex-ti/recipes-kernel/linux/device-tree-overlays-ti_%\.bbappend"
+
 # base-distro.inc points this at the OSTree initramfs; use our plain one.
 INITRAMFS_IMAGE = "initramfs-torizon-ab-image"
 INITRAMFS_IMAGE_BUNDLE = "0"

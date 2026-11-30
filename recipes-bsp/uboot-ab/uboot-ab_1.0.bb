@@ -19,8 +19,9 @@ inherit systemd
 COMPATIBLE_MACHINE = "verdin-am62p|verdin-imx8mp"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
-# fw_setenv/fw_printenv (real U-Boot env) at runtime; greenboot hooks.
-RDEPENDS:${PN} = "libubootenv-bin greenboot torizon-ab-ubootenv-wait"
+# fw_setenv/fw_printenv (real U-Boot env) at runtime and the BSP's fw_env.config
+# that locates it (see rauc-uboot-ab); greenboot hooks.
+RDEPENDS:${PN} = "libubootenv-bin u-boot-default-env greenboot torizon-ab-ubootenv-wait"
 
 # The action handler (aktualizr-default-sec) sources /usr/lib/torizon-ab/bootenv.sh.
 RPROVIDES:${PN} += "torizon-ab-bootenv"
