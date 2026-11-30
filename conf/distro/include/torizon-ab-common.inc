@@ -78,3 +78,18 @@ TORIZON_AB_DATALABEL   ?= "data"
 # shared x86-flavoured default.)
 TORIZON_AB_PARTLABEL_A ?= "rootfs_a"
 TORIZON_AB_PARTLABEL_B ?= "rootfs_b"
+
+# A/B disk layout sizes in MiB, used by the .wks.in files: the boot partition,
+# EACH rootfs slot, and the data partition (which grows to fill the disk on
+# first boot, so its size here is only the minimum). The slot size also caps the
+# rootfs image (IMAGE_ROOTFS_MAXSIZE in torizon-ab-base.inc): the ext4 payload an
+# update writes into a slot must fit in it. The defaults fit the 8 GB+ eMMC of the
+# Verdin SoMs; smaller disks override them per machine.
+TORIZON_AB_BOOT_SIZE ?= "128"
+TORIZON_AB_SLOT_SIZE ?= "1536"
+TORIZON_AB_DATA_SIZE ?= "1024"
+# x86 (QEMU / disk images): roomy slots, the rootfs carries all of linux-firmware.
+TORIZON_AB_SLOT_SIZE:genericx86-64   = "4096"
+TORIZON_AB_DATA_SIZE:genericx86-64   = "4096"
+TORIZON_AB_SLOT_SIZE:intel-corei7-64 = "4096"
+TORIZON_AB_DATA_SIZE:intel-corei7-64 = "4096"
