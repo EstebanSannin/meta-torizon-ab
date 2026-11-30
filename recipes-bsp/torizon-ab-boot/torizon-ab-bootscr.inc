@@ -9,6 +9,8 @@
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
 SRC_URI += "file://boot-body.cmd"
+# Local files only; they unpack straight into UNPACKDIR.
+S = "${UNPACKDIR}"
 
 DEPENDS += "u-boot-tools-native"
 

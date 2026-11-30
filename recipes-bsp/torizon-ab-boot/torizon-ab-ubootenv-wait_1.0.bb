@@ -14,6 +14,8 @@ SRC_URI = " \
     file://10-wait-ubootenv.conf \
 "
 
+S = "${UNPACKDIR}"
+
 RDEPENDS:${PN} = "udev greenboot"
 
 do_install() {
