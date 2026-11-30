@@ -15,9 +15,13 @@
 #   restores the ext4 label after each raw slot write (a raw write clobbers it;
 #   the GPT part-name survives).
 
-part /boot --source bootimg-partition --ondisk mmcblk0 --fstype=vfat --label boot --part-name boot --active --align 1024 --fixed-size 128 --no-fstab-update
-part /     --source rootfs --ondisk mmcblk0 --fstype=ext4 --label otaroot_a --part-name rootfs_a --align 1024 --fixed-size 1536 --no-fstab-update
-part       --ondisk mmcblk0 --fstype=ext4 --label otaroot_b --part-name rootfs_b --align 1024 --fixed-size 1536 --no-fstab-update
-part /var  --ondisk mmcblk0 --fstype=ext4 --label data --part-name data --align 1024 --fixed-size 1024 --no-fstab-update
+# Partition sizes (MiB) come from TORIZON_AB_{BOOT,SLOT,DATA}_SIZE, set per
+# machine in conf/distro/include/torizon-ab-common.inc (this is a .wks.in,
+# expanded by bitbake). The data partition grows to fill the disk on first boot.
+
+part /boot --source bootimg-partition --ondisk mmcblk0 --fstype=vfat --label boot --part-name boot --active --align 1024 --fixed-size ${TORIZON_AB_BOOT_SIZE} --no-fstab-update
+part /     --source rootfs --ondisk mmcblk0 --fstype=ext4 --label otaroot_a --part-name rootfs_a --align 1024 --fixed-size ${TORIZON_AB_SLOT_SIZE} --no-fstab-update
+part       --ondisk mmcblk0 --fstype=ext4 --label otaroot_b --part-name rootfs_b --align 1024 --fixed-size ${TORIZON_AB_SLOT_SIZE} --no-fstab-update
+part /var  --ondisk mmcblk0 --fstype=ext4 --label data --part-name data --align 1024 --fixed-size ${TORIZON_AB_DATA_SIZE} --no-fstab-update
 
 bootloader --ptable gpt

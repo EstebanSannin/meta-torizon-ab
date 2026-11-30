@@ -20,6 +20,10 @@ IMAGE_LINK_NAME = "${IMAGE_BASENAME}${IMAGE_BASENAME_SUFFIX}-${MACHINE}"
 
 # Enough free space in each rootfs slot.
 IMAGE_OVERHEAD_FACTOR = "1.5"
+# The rootfs ext4 (content x overhead) is the update payload written raw into a
+# slot, so it must fit the slot size of the machine's A/B layout. Fail the build
+# here rather than the update on the device. (KiB; the slot size is in MiB.)
+IMAGE_ROOTFS_MAXSIZE = "${@int(d.getVar('TORIZON_AB_SLOT_SIZE')) * 1024}"
 
 IMAGE_FEATURES += "ssh-server-openssh bash-completion-pkgs splash"
 SPLASH = "plymouth"
