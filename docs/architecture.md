@@ -105,7 +105,9 @@ The ESP carries GRUB EFI + the backend's `grub.cfg`/`grub-rauc.cfg` + a shared
 grubenv; each slot carries its own kernel+initramfs in `/boot`; slot B is empty
 at flash and written by the first update. RAUC drops the ext4 label on the slots
 so the automounter (usermount/udisks2) leaves the inactive slot alone — otherwise
-`rauc install` would fail with the slot "busy" (see rauc-decisions D4).
+`rauc install` would fail with the slot "busy" (see rauc-decisions D4). Both
+backends also mark the slots and the boot partition `UDISKS_IGNORE`, and
+usermount is patched to honour that mark.
 
 Slots must be **larger than the decompressed rootfs ext4 image** (not the
 compressed payload), which is sized by `IMAGE_OVERHEAD_FACTOR` (~1.5×).

@@ -110,6 +110,33 @@ U-Boot `altbootcmd` → back on the previous slot, update reported failed /
 "rolled back", the previous slot still good. Then install a good payload again
 to leave the board on a healthy image.
 
+## Results (2026-12-02)
+
+Colibri iMX6DL 512 MB V1.0A (product 0015) on the Eval Board V3, flashed with
+Option B. Every milestone passed on **both** backends, with no change to the
+machine data.
+
+| | RAUC | SWUpdate |
+|---|---|---|
+| M0 flash | ✅ ~9 min | ✅ ~6 min |
+| M1 boot A | ✅ `root=PARTLABEL=rootfs_a … rauc.slot=A` | ✅ `root=LABEL=otaroot_a` |
+| M2 A→B, B→A | ✅ handler `need-completion` → auto reboot → `ok` | ✅ same |
+| M3 rollback | ✅ 3 failed boots on B → A, `failed` / "rolled back" | ✅ same, `rollback=1` |
+
+- U-Boot 2026.07; `fdtfile` resolved to the eval-v3 DTB; eMMC user area 3.7 GiB;
+  slots 1.3 GiB, data grown to ~1.1 GiB on first boot; `fw_printenv` reads the
+  boot0 env.
+- About 330 MB RAM free after boot (192 MB is reserved for CMA); `rauc install`
+  of a 160 MB bundle had no memory trouble.
+- **Bug found and fixed:** usermount mounted the inactive slot under `/media`, so
+  a plain `rauc install` failed "Device or resource busy" (the handlers unmount
+  first, so OTA was not affected). usermount is now patched to skip devices
+  marked `UDISKS_IGNORE` (`rauc-decisions.md` D4).
+- Known, not specific to this port: `systemd-networkd-wait-online` fails; "Failed
+  unmounting /var" at shutdown; usermount logs an error for RAUC's bundle loop
+  device.
+  (a guard for another bench); pass the adapter's `/dev/serial/by-id/` path.
+
 ## Done when
 
 M0–M3 pass on both backends. Then `colibri-imx6` goes into the workflow's
