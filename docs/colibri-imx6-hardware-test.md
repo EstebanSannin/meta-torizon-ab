@@ -38,13 +38,30 @@ The A/B Tezi image class under work for i.MX8MP (`image_type_tezi_ab`) produces
 exactly this once it covers `mx6dl-generic-bsp`; until then, hand-write the
 `image.json` from the stock one.
 
-**Option B — `uuu`, no Tezi.** In recovery, boot our own U-Boot over USB and write
-through its fastboot (`CONFIG_FASTBOOT_UUU_SUPPORT`, VID:PID `1b67:4000`):
-`SDP: boot -f u-boot-with-spl.imx` → `SDPV: write -f u-boot-with-spl.imx -skipspl`
-→ `SDPV: jump` → `FB: ucmd mmc dev 0 0` → `FB: write` the wic to the user area →
-`FB: ucmd mmc dev 0 1` → write `SPL` at block 2 and `u-boot.img` at block 138 →
-`FB: ucmd mmc partconf 0 1 1 0` → `FB: done`. Check the SDP steps on the first
-run; they are the i.MX6 counterpart of the proven i.MX8MP flow.
+**Option B — `uuu`, no Tezi (used on 2026-12-02).** Recovery-boot our own SPL and
+U-Boot over USB, then write through U-Boot's fastboot. What the hardware needed:
+
+1. Boot ROM SDP (`15a2:0061`): `SDP: boot -f u-boot-with-spl.imx` starts the SPL.
+2. The SPL's own SDP gadget is `1b67:4fff`, bcdDevice 5.00 (uuu class `SPL1`), with
+   no udev rule on the host: run this step as root. Send **`u-boot.img` 0x40 below
+   its load address**, because the SPL jumps to the image in place without
+   copying it (`f_sdp.c`); `-skipspl` would skip only the SPL, not its 68 KiB pad:
+   `CFG: SDPV: -chip SPL1 -vid 0x1b67 -pid 0x4fff` →
+   `SDPV: write -f u-boot.img -addr 0x177FFFC0` → `SDPV: jump -addr 0x177FFFC0`.
+3. On a USB boot this U-Boot runs `sdp 0`, not fastboot (`CMD_USB_SDP` is on). On
+   the console: Ctrl-C, then `env default -a; saveenv; fastboot usb 0` (resets a
+   previous image's env; the config block is untouched).
+4. Fastboot is `1b67:400f`: `CFG: FB: -vid 0x1b67 -pid 0x400f`, then
+   `FB: ucmd mmc dev 0 0`,
+   `FB: write -f image.wic -format "mmc write 0x14420000 @off @size" -blksz 512 -each 0x4000000`,
+   `FB: ucmd mmc dev 0 1`,
+   `FB: write -f u-boot-with-spl.imx -format "mmc write 0x14420000 0x2 @size" -blksz 512`
+   (SPL at block 2, so `u-boot.img` lands at block 138). The partition config was
+   already boot0 + ack (`mmc partconf 0` shows it); no change needed. 3.1 GiB takes
+   about 9 minutes over USB 2.0.
+5. uuu's `FB: done` does not end U-Boot's fastboot loop here: Ctrl-C on the
+   console. **Do not `reset`** right after a USB recovery boot: the ROM comes back
+   in recovery. Power-cycle instead.
 
 After flashing, check the module's config block is intact (`cfgblock` prints the
 module at the U-Boot prompt). If an old image left an env behind, run
