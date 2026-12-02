@@ -1,0 +1,28 @@
+From: Stefano Viola <stefano.viola@toradex.com>
+Subject: [PATCH] Do not mount devices that udisks is told to ignore
+
+udev marks devices that must stay unmounted with UDISKS_IGNORE=1, which
+udisks exposes as the HintIgnore block property. The object-added handler
+mounted every filesystem regardless, so an inactive A/B rootfs slot ended
+up mounted under /media and an update could not write it ("Device or
+resource busy").
+
+Upstream-Status: Pending
+Signed-off-by: Stefano Viola <stefano.viola@toradex.com>
+---
+--- a/usermount.c
++++ b/usermount.c
+@@ -89,6 +89,13 @@
+         return;
+     }
+ 
++    /* udev marks devices that must not be shown or mounted with
++     * UDISKS_IGNORE=1 (e.g. inactive A/B rootfs slots). */
++    if (udisks_block_get_hint_ignore(block)) {
++        fprintf(stderr, "Ignored (UDISKS_IGNORE)\n");
++        return;
++    }
++
+     GVariantBuilder builder;
+     g_variant_builder_init(&builder, G_VARIANT_TYPE_VARDICT);
+     g_variant_builder_add(&builder, "{sv}", "auth.no_user_interaction",
