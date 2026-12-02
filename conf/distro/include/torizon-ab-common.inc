@@ -30,6 +30,14 @@ IMAGE_CLASSES:remove = "image_type_common_torizon image_type_torizon image_types
 # imx8mp's machine conf appends teziimg (+ image_type_tezi, removed above).
 IMAGE_FSTYPES:remove = "teziimg"
 
+# meta-toradex-bsp wrynose-8.0 dropped the device-tree-overlays-* recipes (the
+# overlays now come from the kernel tree). meta-toradex-security and
+# meta-torizon-bsp still carry bbappends for them, which no longer parse. Mask
+# those; drop this once upstream Torizon builds on wrynose-8.0 or later. (Set
+# here, not in layer.conf: local.conf resets BBMASK after the layer confs.)
+BBMASK += "/meta-toradex-security/dynamic-layers/meta-toradex-bsp/.*/device-tree-overlays-(imx|mainline)_%\.bbappend"
+BBMASK += "/meta-torizon-bsp/dynamic-layers/meta-toradex-bsp/meta-toradex-ti/recipes-kernel/linux/device-tree-overlays-ti_%\.bbappend"
+
 # base-distro.inc points this at the OSTree initramfs; use our plain one.
 INITRAMFS_IMAGE = "initramfs-torizon-ab-image"
 INITRAMFS_IMAGE_BUNDLE = "0"
@@ -70,3 +78,22 @@ TORIZON_AB_DATALABEL   ?= "data"
 # shared x86-flavoured default.)
 TORIZON_AB_PARTLABEL_A ?= "rootfs_a"
 TORIZON_AB_PARTLABEL_B ?= "rootfs_b"
+
+# A/B disk layout sizes in MiB, used by the .wks.in files: the boot partition,
+# EACH rootfs slot, and the data partition (which grows to fill the disk on
+# first boot, so its size here is only the minimum). The slot size also caps the
+# rootfs image (IMAGE_ROOTFS_MAXSIZE in torizon-ab-base.inc): the ext4 payload an
+# update writes into a slot must fit in it. The defaults fit the 8 GB+ eMMC of the
+# Verdin SoMs; smaller disks override them per machine.
+TORIZON_AB_BOOT_SIZE ?= "128"
+TORIZON_AB_SLOT_SIZE ?= "1536"
+TORIZON_AB_DATA_SIZE ?= "1024"
+# x86 (QEMU / disk images): roomy slots, the rootfs carries all of linux-firmware.
+TORIZON_AB_SLOT_SIZE:genericx86-64   = "4096"
+TORIZON_AB_DATA_SIZE:genericx86-64   = "4096"
+TORIZON_AB_SLOT_SIZE:intel-corei7-64 = "4096"
+TORIZON_AB_DATA_SIZE:intel-corei7-64 = "4096"
+# Colibri iMX6: 4 GB eMMC (about 3.6 GiB usable). 128 + 2 x 1280 + 512 MiB =
+# 3.1 GiB; the ARM rootfs is about 0.6 GB, so a slot holds its 1.5x ext4 image.
+TORIZON_AB_SLOT_SIZE:colibri-imx6 = "1280"
+TORIZON_AB_DATA_SIZE:colibri-imx6 = "512"

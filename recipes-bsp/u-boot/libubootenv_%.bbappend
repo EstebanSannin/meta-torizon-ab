@@ -1,3 +1,6 @@
+# Needed only with meta-toradex-bsp before wrynose-8.0 (the CI fallback can
+# still build those pins); wrynose-8.0 dropped that bbappend.
+#
 # meta-toradex-bsp-common's libubootenv bbappend adds
 #   RRECOMMENDS:${PN} += "u-boot-default-env"
 # assuming a U-Boot target. On x86 (the torizon-ab variant) there is no U-Boot

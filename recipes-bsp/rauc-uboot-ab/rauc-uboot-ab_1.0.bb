@@ -18,18 +18,21 @@ inherit systemd
 
 # U-Boot RAUC machines. Adding a new one is usually just this line (the boot
 # script needs no per-machine data); see docs/uboot-rauc-porting.md.
-COMPATIBLE_MACHINE = "verdin-am62p|verdin-imx8mp"
+COMPATIBLE_MACHINE = "verdin-am62p|verdin-imx8mp|colibri-imx6"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
-# fw_setenv/fw_printenv (real U-Boot env) at runtime; rauc for mark-good; greenboot.
-RDEPENDS:${PN} = "libubootenv-bin rauc greenboot bash torizon-ab-ubootenv-wait"
+# fw_setenv/fw_printenv (real U-Boot env) at runtime and the BSP's fw_env.config
+# that locates it; rauc for mark-good; greenboot.
+RDEPENDS:${PN} = "libubootenv-bin u-boot-default-env rauc greenboot bash torizon-ab-ubootenv-wait"
 
 SYSTEMD_SERVICE:${PN} = "rauc-ubootenv-create.service"
 
-# NOTE: /etc/fw_env.config is provided by the BSP's libubootenv0 (pulled in via
-# libubootenv-bin) and already points at the machine's real U-Boot env (am62p:
-# mmcblk0boot0@0x680000; imx8mp: /dev/emmc-boot0@-0x2200). We deliberately do NOT
-# ship our own to avoid a file conflict -- the env location is BSP-owned data.
+# NOTE: /etc/fw_env.config comes from the BSP and points at the machine's real
+# U-Boot env (am62p: mmcblk0boot0@0x680000; imx8mp, colibri-imx6:
+# /dev/emmc-boot0@-0x2200). Since meta-toradex-bsp wrynose-8.0 it ships in the
+# bootloader's -env package (RPROVIDES u-boot-default-env), before that in
+# libubootenv. We deliberately do NOT ship our own -- the env location is
+# BSP-owned data.
 SRC_URI += " \
     file://boot-select-rauc.cmd \
     file://rauc-ubootenv-create.sh \
