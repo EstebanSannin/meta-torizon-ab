@@ -46,11 +46,15 @@ appends) and a `linux-toradex` squashfs fragment.
 
 ---
 
-## Colibri iMX6 — first 32-bit machine (In progress)
+## Colibri iMX6 — first 32-bit machine (hardware validated, not merged)
 
 Fourth machine, `colibri-imx6` (NXP i.MX6DL/S, armv7, U-Boot, 4 GB eMMC), both
 backends, on Torizon OS 8. Branch `feat/colibri-imx6` (meta-torizon-ab +
-torizon-ab-manifest). Ported from code; no board yet.
+torizon-ab-manifest). Ported from code, then tested on a Colibri iMX6DL 512 MB
+V1.0A on the Eval Board V3 on 2026-12-02: M0 (uuu flash), M1 (boot slot A), M2
+(A→B and B→A through the action handler) and M3 (rollback) pass for **both**
+backends. The test found one bug, fixed on the branch: usermount automounted the
+inactive slot, so a plain `rauc install` failed "busy" (usermount patch, rauc-decisions D4).
 
 - Machine data only: `mx6dl-generic-bsp` family wiring (wks, wic, glue,
   `IMAGE_BOOT_FILES`, RAUC `bootloader=uboot`), `COMPATIBLE_MACHINE`, DTB from U-Boot's own
@@ -63,8 +67,8 @@ torizon-ab-manifest). Ported from code; no board yet.
   carries three small workarounds (dangling device-tree-overlays bbappends masked,
   `mwifiexap` dropped, duplicate `firmware-nxp-wifi-nxp8997-sdio` package).
 - **AC:** both distros build (`torizon-minimal-ab` + payload); `.wic` fits the
-  eMMC; on hardware: flash, boot slot A, local A→B, rollback; then CI matrix, and
-  workflow `VALIDATED` after the hardware test.
+  eMMC; on hardware: flash, boot slot A, local A→B, rollback ✅. Left: merge,
+  then the CI matrix entry and the workflow `VALIDATED` list.
 
 ---
 

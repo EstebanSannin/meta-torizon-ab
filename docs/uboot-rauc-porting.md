@@ -189,9 +189,10 @@ auto-decompress available). These confirm the runtime vars the script relies on.
 
 ### Example: colibri-imx6, the first 32-bit machine
 
-Ported from code only (no board yet; U-Boot facts read from `colibri_imx6_defconfig`
-and `include/configs/colibri_imx6.h` at the U-Boot that meta-toradex-bsp
-wrynose-8.0 pins, v2026.07):
+Ported from code only (U-Boot facts read from `colibri_imx6_defconfig` and
+`include/configs/colibri_imx6.h` at the U-Boot that meta-toradex-bsp wrynose-8.0
+pins, v2026.07), then confirmed on hardware with no change to the machine data
+(`colibri-imx6-hardware-test.md`):
 
 - Machine data from the BSP: `zImage`, `nxp/imx/`, `bootz` (above). Family token
   `mx6dl-generic-bsp`. Kernel `linux-toradex-upstream` (squashfs fragment for RAUC
