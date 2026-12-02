@@ -28,9 +28,13 @@
 # --no-fstab-update: we ship a static /etc/fstab (base-files bbappend) so that
 # .swu-delivered slots self-contain their mounts; without this wic would ALSO
 # add /boot/efi and /var entries, causing duplicate-fstab warnings.
-part /boot/efi --source bootimg-efi --sourceparams="loader=grub-efi" --ondisk sda --label efi --active --align 1024 --fixed-size 128 --no-fstab-update
-part /     --source rootfs      --ondisk sda --fstype=ext4 --label otaroot_a --align 1024 --fixed-size 4096 --no-fstab-update
-part       --ondisk sda --fstype=ext4 --label otaroot_b --align 1024 --fixed-size 4096
-part /var  --ondisk sda --fstype=ext4 --label data       --align 1024 --fixed-size 4096 --no-fstab-update
+# Partition sizes (MiB) come from TORIZON_AB_{BOOT,SLOT,DATA}_SIZE, set per
+# machine in conf/distro/include/torizon-ab-common.inc (this is a .wks.in,
+# expanded by bitbake). The data partition grows to fill the disk on first boot.
+
+part /boot/efi --source bootimg-efi --sourceparams="loader=grub-efi" --ondisk sda --label efi --active --align 1024 --fixed-size ${TORIZON_AB_BOOT_SIZE} --no-fstab-update
+part /     --source rootfs      --ondisk sda --fstype=ext4 --label otaroot_a --align 1024 --fixed-size ${TORIZON_AB_SLOT_SIZE} --no-fstab-update
+part       --ondisk sda --fstype=ext4 --label otaroot_b --align 1024 --fixed-size ${TORIZON_AB_SLOT_SIZE}
+part /var  --ondisk sda --fstype=ext4 --label data       --align 1024 --fixed-size ${TORIZON_AB_DATA_SIZE} --no-fstab-update
 
 bootloader --ptable gpt --timeout=3 --configfile="grub.cfg"

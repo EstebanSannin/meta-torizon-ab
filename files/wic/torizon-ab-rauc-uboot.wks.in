@@ -14,7 +14,7 @@
 #
 #   RAUC addresses the slots by GPT PARTLABEL (rootfs_a/rootfs_b), which survives
 #   a raw ext4 write; boot.scr resolves the slot's partition number from that
-#   label at runtime. Kernel (Image.gz) + DTB + initramfs live in EACH rootfs
+#   label at runtime. Kernel (KERNEL_IMAGETYPE) + DTB + initramfs live in EACH rootfs
 #   slot's /boot and are ext4load'd by boot.scr from the selected slot.
 #
 #   The SoC boot firmware is NOT in this .wic: on TI K3 it lives in the eMMC
@@ -25,9 +25,13 @@
 #   boot.scr comes from rauc-uboot-ab (deployed to DEPLOY_DIR_IMAGE); it is
 #   staged into the FAT partition via IMAGE_BOOT_FILES = "boot.scr".
 
-part /boot --source bootimg-partition --ondisk mmcblk0 --fstype=vfat --label boot --part-name boot --active --align 1024 --fixed-size 128 --no-fstab-update
-part /     --source rootfs --ondisk mmcblk0 --fstype=ext4 --part-name rootfs_a --align 1024 --fixed-size 1536 --no-fstab-update
-part       --ondisk mmcblk0 --fstype=ext4 --part-name rootfs_b --align 1024 --fixed-size 1536 --no-fstab-update
-part /var  --ondisk mmcblk0 --fstype=ext4 --label data --part-name data --align 1024 --fixed-size 1024 --no-fstab-update
+# Partition sizes (MiB) come from TORIZON_AB_{BOOT,SLOT,DATA}_SIZE, set per
+# machine in conf/distro/include/torizon-ab-common.inc (this is a .wks.in,
+# expanded by bitbake). The data partition grows to fill the disk on first boot.
+
+part /boot --source bootimg-partition --ondisk mmcblk0 --fstype=vfat --label boot --part-name boot --active --align 1024 --fixed-size ${TORIZON_AB_BOOT_SIZE} --no-fstab-update
+part /     --source rootfs --ondisk mmcblk0 --fstype=ext4 --part-name rootfs_a --align 1024 --fixed-size ${TORIZON_AB_SLOT_SIZE} --no-fstab-update
+part       --ondisk mmcblk0 --fstype=ext4 --part-name rootfs_b --align 1024 --fixed-size ${TORIZON_AB_SLOT_SIZE} --no-fstab-update
+part /var  --ondisk mmcblk0 --fstype=ext4 --label data --part-name data --align 1024 --fixed-size ${TORIZON_AB_DATA_SIZE} --no-fstab-update
 
 bootloader --ptable gpt

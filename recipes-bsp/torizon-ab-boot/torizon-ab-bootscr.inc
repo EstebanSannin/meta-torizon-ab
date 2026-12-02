@@ -9,6 +9,8 @@
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
 SRC_URI += "file://boot-body.cmd"
+# Local files only; they unpack straight into UNPACKDIR.
+S = "${UNPACKDIR}"
 
 DEPENDS += "u-boot-tools-native"
 
@@ -31,6 +33,17 @@ TORIZON_AB_FDTFILE:verdin-imx8mp = "imx8mp-verdin-wifi-dahlia.dtb"
 # and U-Boot's carrier auto-detect reports even a Dahlia as the development board
 # (-dev), the natural stock default. Set to your carrier when deploying elsewhere.
 TORIZON_AB_FDTFILE:verdin-am62p = "k3-am62p5-verdin-wifi-dahlia.dtb"
+# Colibri iMX6: keep U-Boot's own choice. Its DTB depends on the module revision
+# (U-Boot detects V1.2 modules and sets ${variant} to "-v1.2") and on the carrier,
+# which comes from the static ${fdt_board} env (default eval-v3; no auto-detect):
+# fdtfile = imx6dl-colibri${variant}-${fdt_board}.dtb. "${fdtfile}" is left
+# unexpanded by bitbake, so the script line becomes "setenv fdtfile ${fdtfile}".
+# On another carrier set fdt_board (e.g. iris-v2), as with stock images.
+TORIZON_AB_FDTFILE:colibri-imx6 = "${fdtfile}"
+
+# uImage architecture of the script header (U-Boot does not check it for scripts).
+BOOT_SCRIPT_ARCH ??= "arm"
+BOOT_SCRIPT_ARCH:aarch64 = "arm64"
 
 # Assemble [preamble]+[body], substitute the stable metadata, compile to boot.scr.
 # No per-machine boot data: KERNEL_IMAGETYPE + KERNEL_DTB_PREFIX come from the
@@ -42,7 +55,8 @@ do_compile() {
     if [ -z "${KERNEL_IMAGETYPE}" ] || [ -z "${KERNEL_DTB_PREFIX}" ]; then
         bbfatal "torizon-ab boot: KERNEL_IMAGETYPE / KERNEL_DTB_PREFIX unset for ${MACHINE}; these come from the machine/kernel metadata (see docs/uboot-rauc-porting.md)."
     fi
-    if [ -z "${TORIZON_AB_FDTFILE}" ]; then
+    # Single quotes: the value may be a literal U-Boot ${fdtfile}.
+    if [ -z '${TORIZON_AB_FDTFILE}' ]; then
         bbfatal "torizon-ab boot: TORIZON_AB_FDTFILE unset for ${MACHINE}; set your carrier device-tree file (see docs/uboot-rauc-porting.md)."
     fi
     cat ${UNPACKDIR}/${BOOT_PREAMBLE} ${UNPACKDIR}/boot-body.cmd > ${WORKDIR}/boot.cmd.full
@@ -52,8 +66,7 @@ do_compile() {
         -e 's|@@FDTFILE@@|${TORIZON_AB_FDTFILE}|g' \
         ${WORKDIR}/boot.cmd.full > ${WORKDIR}/boot.cmd.resolved
 
-    # arm64 for the current aarch64 targets; parameterize if a 32-bit target appears.
-    uboot-mkimage -A arm64 -O linux -T script -C none \
+    uboot-mkimage -A ${BOOT_SCRIPT_ARCH} -O linux -T script -C none \
         -n "Torizon A/B boot" -d ${WORKDIR}/boot.cmd.resolved ${WORKDIR}/boot.scr
 }
 

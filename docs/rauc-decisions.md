@@ -91,6 +91,13 @@ made Torizon's automounter (usermount/udisks2) mount the inactive slot under
 label (plus PARTLABEL entries in the slots-udev ignore rule, plus a defensive
 unmount in `rauc_actions.sh`) keeps the inactive slot free.
 
+That was not enough on a slower board (Colibri iMX6, 2026-12-02): usermount's
+D-Bus handler mounts every filesystem udisks announces and never looked at the
+`UDISKS_IGNORE` hint, so after a `rauc install` it raced the next one and mounted
+the freshly written slot again. A small usermount patch
+(`recipes-support/usermount/`) now skips devices udisks is told to ignore. With
+it the ignore rules are the real guard, for both backends.
+
 The kernel resolves `root=PARTLABEL=` via the stock OE initramfs
 (`initramfs-module-rootfs`), unchanged.
 

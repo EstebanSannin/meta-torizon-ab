@@ -20,6 +20,10 @@ IMAGE_LINK_NAME = "${IMAGE_BASENAME}${IMAGE_BASENAME_SUFFIX}-${MACHINE}"
 
 # Enough free space in each rootfs slot.
 IMAGE_OVERHEAD_FACTOR = "1.5"
+# The rootfs ext4 (content x overhead) is the update payload written raw into a
+# slot, so it must fit the slot size of the machine's A/B layout. Fail the build
+# here rather than the update on the device. (KiB; the slot size is in MiB.)
+IMAGE_ROOTFS_MAXSIZE = "${@int(d.getVar('TORIZON_AB_SLOT_SIZE')) * 1024}"
 
 IMAGE_FEATURES += "ssh-server-openssh bash-completion-pkgs splash"
 SPLASH = "plymouth"
@@ -30,9 +34,11 @@ CORE_IMAGE_BASE_INSTALL:append = " \
     kernel-image \
     kernel-modules \
 "
-# Device trees are needed on ARM (U-Boot loads the DTB); x86 has none.
-CORE_IMAGE_BASE_INSTALL:append:verdin-imx8mp = " kernel-devicetree"
-CORE_IMAGE_BASE_INSTALL:append:verdin-am62p  = " kernel-devicetree"
+# Device trees are needed on ARM (U-Boot loads the DTB from the slot); x86 has
+# none. Keyed on the architecture: Toradex machines compute KERNEL_DEVICETREE
+# from the staged kernel tree, so it is empty when the image is parsed.
+CORE_IMAGE_BASE_INSTALL:append:arm     = " kernel-devicetree"
+CORE_IMAGE_BASE_INSTALL:append:aarch64 = " kernel-devicetree"
 
 # Install the initramfs alongside the kernel in each rootfs slot's /boot so GRUB
 # can load it (root=LABEL= is resolved by the initramfs, not the kernel). Kept
@@ -134,6 +140,7 @@ CORE_IMAGE_BASE_INSTALL:append:torizon-ab-swupdate:verdin-imx8mp   = " uboot-ab"
 # TI K3 (verdin-am62p, ...) SWUpdate: same uboot-ab glue, family-scoped like RAUC
 # (:k3 above) so a new K3 machine inherits it. See roadmap B15.
 CORE_IMAGE_BASE_INSTALL:append:torizon-ab-swupdate:k3              = " uboot-ab"
+CORE_IMAGE_BASE_INSTALL:append:torizon-ab-swupdate:mx6dl-generic-bsp = " uboot-ab"
 # RAUC backend: RAUC's native grub bootloader backend + its grubenv bootstrap.
 CORE_IMAGE_BASE_INSTALL:append:torizon-ab-rauc:genericx86-64       = " rauc-grub-ab"
 CORE_IMAGE_BASE_INSTALL:append:torizon-ab-rauc:intel-corei7-64     = " rauc-grub-ab"
@@ -142,6 +149,7 @@ CORE_IMAGE_BASE_INSTALL:append:torizon-ab-rauc:intel-corei7-64     = " rauc-grub
 # Family-scoped so a new K3 / i.MX machine inherits the glue.
 CORE_IMAGE_BASE_INSTALL:append:torizon-ab-rauc:k3                = " rauc-uboot-ab"
 CORE_IMAGE_BASE_INSTALL:append:torizon-ab-rauc:mx8mp-generic-bsp = " rauc-uboot-ab"
+CORE_IMAGE_BASE_INSTALL:append:torizon-ab-rauc:mx6dl-generic-bsp = " rauc-uboot-ab"
 
 # (uboot-ab for SWUpdate imx8mp is installed above, line ~121. It now uses the
 # same FAT-boot A/B layout + the shared boot.scr as the RAUC side.)
@@ -155,16 +163,23 @@ IMAGE_BOOT_FILES:torizon-ab-rauc:k3                    = "rauc-uboot-ab-boot.scr
 IMAGE_BOOT_FILES:torizon-ab-rauc:mx8mp-generic-bsp     = "rauc-uboot-ab-boot.scr;boot.scr"
 IMAGE_BOOT_FILES:torizon-ab-swupdate:mx8mp-generic-bsp = "uboot-ab-boot.scr;boot.scr"
 IMAGE_BOOT_FILES:torizon-ab-swupdate:k3                = "uboot-ab-boot.scr;boot.scr"
+IMAGE_BOOT_FILES:torizon-ab-rauc:mx6dl-generic-bsp     = "rauc-uboot-ab-boot.scr;boot.scr"
+IMAGE_BOOT_FILES:torizon-ab-swupdate:mx6dl-generic-bsp = "uboot-ab-boot.scr;boot.scr"
 # Some machine confs (e.g. verdin-imx8mp) do IMAGE_BOOT_FILES:append with the
 # stock distro boot script ("boot.scr-${MACHINE};boot.scr"), staged AFTER — and
 # thus overwriting — our A/B slot-selector. :remove applies after :append, so drop
 # the stock entry. No-op on machines without that token (am62p/x86).
 IMAGE_BOOT_FILES:remove = "boot.scr-${MACHINE};boot.scr"
-# The .wic waits for the ACTIVE backend's boot.scr deploy.
-do_image_wic[depends] += "${@bb.utils.contains('TORIZON_AB_UPDATER', 'rauc',     bb.utils.contains('MACHINE', 'verdin-am62p',  'rauc-uboot-ab:do_deploy', '', d), '', d)}"
-do_image_wic[depends] += "${@bb.utils.contains('TORIZON_AB_UPDATER', 'rauc',     bb.utils.contains('MACHINE', 'verdin-imx8mp', 'rauc-uboot-ab:do_deploy', '', d), '', d)}"
-do_image_wic[depends] += "${@bb.utils.contains('TORIZON_AB_UPDATER', 'swupdate', bb.utils.contains('MACHINE', 'verdin-imx8mp', 'uboot-ab:do_deploy',      '', d), '', d)}"
-do_image_wic[depends] += "${@bb.utils.contains('TORIZON_AB_UPDATER', 'swupdate', bb.utils.contains('MACHINE', 'verdin-am62p',  'uboot-ab:do_deploy',      '', d), '', d)}"
+# The .wic waits for the deploy of the boot.scr it stages: <recipe>-boot.scr in
+# IMAGE_BOOT_FILES comes from <recipe>:do_deploy (no per-machine list).
+def torizon_ab_bootscr_deps(d):
+    deps = []
+    for entry in (d.getVar('IMAGE_BOOT_FILES') or '').split():
+        src = entry.split(';')[0]
+        if src in ('rauc-uboot-ab-boot.scr', 'uboot-ab-boot.scr'):
+            deps.append(src[:-len('-boot.scr')] + ':do_deploy')
+    return ' '.join(deps)
+do_image_wic[depends] += "${@torizon_ab_bootscr_deps(d)}"
 
 # The rootfs subsystem secondary + swupdate_actions.sh handler are added to the
 # shared aktualizr secondaries via a bbappend to aktualizr-default-sec (pulled
