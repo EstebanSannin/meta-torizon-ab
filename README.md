@@ -9,8 +9,17 @@ auto-provisioning.
 Images: `torizon-minimal-ab` (no container engine) and `torizon-docker-ab`
 (with Docker).
 
-First target: **x86-64 GRUB/EFI** — `genericx86-64` (best for QEMU iteration via
-`runqemu`) or `intel-corei7-64` (real Intel hardware).
+## Supported machines
+
+| Machine | SoC / boot | Validated (both backends) |
+|---------|------------|---------------------------|
+| `genericx86-64` | x86-64, GRUB/EFI | QEMU: local + Torizon Cloud update, rollback |
+| `verdin-am62p`  | TI AM62P, U-Boot | hardware: local + Torizon Cloud update, rollback |
+| `verdin-imx8mp` | NXP i.MX8M Plus, U-Boot | hardware: local + Torizon Cloud update, rollback |
+| `colibri-imx6`  | NXP i.MX6DL, U-Boot, 32-bit | hardware: local update, rollback |
+
+`intel-corei7-64` uses the x86 path too. A new U-Boot board is mostly
+per-machine data: see [docs/uboot-rauc-porting.md](./docs/uboot-rauc-porting.md).
 
 ## Updater backends: SWUpdate or RAUC
 
@@ -18,10 +27,10 @@ The same layer builds either backend, selected by the distro. Everything above
 aktualizr's **generic-secondary** ("Subsystem Update") seam is shared; only the
 action handler and the update payload differ.
 
-| Distro | Backend | Payload | Slot identity | Boot selection / rollback |
+| Distro | Backend | Payload | Slot identity | Boot selection / rollback (GRUB · U-Boot) |
 |--------|---------|---------|---------------|---------------------------|
-| `torizon-ab`      | SWUpdate | `.swu`            | ext4 FS label (`otaroot_a`/`otaroot_b`) | hand-rolled grubenv `bootcount`/`bootlimit` |
-| `torizon-ab-rauc` | RAUC     | `.raucb` (signed) | GPT PARTLABEL (`rootfs_a`/`rootfs_b`)    | RAUC's native GRUB backend (`ORDER`/`_OK`/`_TRY`) |
+| `torizon-ab`      | SWUpdate | `.swu`            | ext4 FS label (`otaroot_a`/`otaroot_b`) | grubenv `bootcount`/`bootlimit` · U-Boot `bootcount`/`bootlimit`/`altbootcmd` |
+| `torizon-ab-rauc` | RAUC     | `.raucb` (signed) | GPT PARTLABEL (`rootfs_a`/`rootfs_b`)    | RAUC GRUB backend (`ORDER`/`_OK`/`_TRY`) · RAUC U-Boot backend (`BOOT_ORDER`/`BOOT_x_LEFT`) |
 
 Both confirm/roll back via greenboot health checks. The distro selection is the
 only choice you make; the shared foundation lives in
@@ -37,15 +46,14 @@ cloud runbook.
 - **No OSTree.** Neither distro enables the `sota` feature, so `sota.bbclass`
   and the OSTree image pipeline are never pulled in; the update stack is re-added
   explicitly.
-- **A/B rootfs.** Two rootfs slots (`otaroot_a`/`otaroot_b`), a shared EFI
-  partition, and a shared data partition. Kernel+initramfs live inside each slot,
-  so a single write of the update payload (`.swu`/`.raucb`) updates
-  kernel+userspace atomically per slot.
+- **A/B rootfs.** Two rootfs slots, a shared boot partition (EFI on x86, a FAT
+  partition with `boot.scr` on U-Boot boards), and a shared data partition.
+  Kernel+initramfs live inside each slot, so a single write of the update payload
+  (`.swu`/`.raucb`) updates kernel+userspace atomically per slot.
 - **Torizon-native delivery.** The OS update rides aktualizr's **generic
   secondary** mechanism; the primary is verify-only (`[pacman] type = "none"`).
-- **Rollback.** greenboot health checks plus the backend's boot-selection
-  counting (SWUpdate: GRUB `bootcount`/`bootlimit`; RAUC: `ORDER`/`_OK`/`_TRY`
-  via RAUC's GRUB backend) roll back to the previous slot on a bad update.
+- **Rollback.** greenboot health checks plus the bootloader's boot counting
+  (see the table above) roll back to the previous slot on a bad update.
 - **Persistence.** Config (`/etc` overlay), `/home`, and `/var` persist across
   slots on the shared data partition — passwords, SSH host keys, `machine-id`,
   NetworkManager, user data all survive updates.
@@ -64,19 +72,26 @@ cloud runbook.
   `/var` design, first-boot seeding, and tradeoffs.
 - [docs/roadmap.md](./docs/roadmap.md) — task backlog with acceptance criteria
   (delivered + planned work, priorities TBD).
+- [docs/uboot-rauc-porting.md](./docs/uboot-rauc-porting.md) — how to add a
+  U-Boot board, with the Verdin and Colibri examples.
+- [docs/am62p-hardware-loop.md](./docs/am62p-hardware-loop.md) and
+  [docs/colibri-imx6-hardware-test.md](./docs/colibri-imx6-hardware-test.md) —
+  build, flash and test on real hardware.
 
 ## Prerequisites
 
-The updater layer is not in the Torizon manifest — clone the one for the backend
-you build (or both), matching the Yocto release (**scarthgap**):
+The easy way is the `torizon-ab-manifest` repo: it adds this layer, meta-swupdate
+and meta-rauc on top of the Torizon manifest, for the matching branch.
+
+By hand: the updater layer is not in the Torizon manifest, so clone the one for
+the backend you build (or both), on the Yocto release of this branch
+(**wrynose** for `wrynose-8.x.y`, **scarthgap** for `scarthgap-7.x.y`):
 
 ```sh
 cd layers
-git clone -b scarthgap https://github.com/sbabic/meta-swupdate.git   # SWUpdate backend
-git clone -b scarthgap https://github.com/rauc/meta-rauc.git         # RAUC backend
+git clone -b wrynose https://github.com/sbabic/meta-swupdate.git   # SWUpdate backend
+git clone -b wrynose https://github.com/rauc/meta-rauc.git         # RAUC backend
 ```
-
-(or add them to your `repo` manifest so they are fetched on `repo sync`).
 
 ## Enable the layers
 
@@ -121,35 +136,26 @@ bitbake torizon-ab-bundle       # its signed .raucb update artifact
 
 ## Status
 
-Both backends run on `genericx86-64` (QEMU): flash, provision, apply a Torizon
-Cloud A→B update (the device boots the new slot), keep the previous slot as a
-rollback target, and persist `/etc` / `/home` / `/var`. RAUC is additionally
-verified via a local `rauc install`.
+Both backends work on every machine in the table above: flash, boot slot A,
+A→B and B→A updates, rollback after failed boots, and `/etc` / `/home` / `/var`
+persisted. Torizon Cloud updates are validated on the x86 and Verdin targets.
 
-> **Known issue — cloud reports failed after a RAUC cloud update (reboot race,
-> under investigation).** The OS update is applied correctly on the device (it
-> boots the new slot), but aktualizr can report it to Torizon Cloud as **failed**:
-> the reboot is triggered from inside the install action and can outrun
-> aktualizr's durable pending-install record. See
-> [docs/updates-and-rollback.md](./docs/updates-and-rollback.md) and
-> [docs/rauc-decisions.md](./docs/rauc-decisions.md). Full greenboot-driven
-> *rollback* is wired but not yet validated end-to-end (roadmap B5).
+> **Known issue — RAUC reboot race (QEMU only).** The handler triggers the reboot
+> from inside the install action. On a fast-rebooting QEMU target this can outrun
+> aktualizr's pending-install record, so the cloud reports **failed** although
+> the device booted the new slot. It did not reproduce on real hardware, where
+> cloud updates report Completed. See [docs/rauc-decisions.md](./docs/rauc-decisions.md).
 
 ### Known follow-ups / tuning
 
 - **Production image sizing.** The rootfs `.ext4` is ~1.5× content
-  (`IMAGE_OVERHEAD_FACTOR`); slots must exceed it (currently 4 GiB). Shrink it
-  (`IMAGE_OVERHEAD_FACTOR=1` / fixed `IMAGE_ROOTFS_SIZE`) to reduce slot and
-  payload size.
+  (`IMAGE_OVERHEAD_FACTOR`); slots must exceed it. Slot sizes are per machine
+  (`TORIZON_AB_*_SIZE`, see [docs/architecture.md](./docs/architecture.md)), and
+  the build fails if the rootfs does not fit. Shrink it (`IMAGE_OVERHEAD_FACTOR=1`
+  / fixed `IMAGE_ROOTFS_SIZE`) to reduce slot and payload size.
 - **Signing / keys.** RAUC bundles are always signed; the RAUC backend currently
   ships in-tree **development** keys — replace with production key management
   before shipping. For the SWUpdate backend, `.swu` signing is optional (the
   payload is already Uptane-verified by aktualizr) and not yet enabled.
 - **Primary Uptane target** — the primary is inert (`type=none`); decide what,
   if anything, it should track for cloud reporting.
-- **Multi-machine** — U-Boot targets (e.g. `verdin-imx8mp`) need a U-Boot-env
-  bootloader/rollback path and an eMMC WKS; the machine-specific bits are
-  intentionally isolated (`grub-ab` / `rauc-grub-ab`, wks, boot-env glue) to make
-  the port tractable. RAUC also has a u-boot backend, so the updater axis is
-  ready for it.
-```

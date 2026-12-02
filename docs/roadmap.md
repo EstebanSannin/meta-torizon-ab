@@ -275,10 +275,13 @@ addition to aktualizr's Uptane verification.
 **AC:** an unsigned/tampered `.swu` is rejected by SWUpdate; a properly signed
 one installs; keys/process documented.
 
-### B5 — End-to-end rollback validation (both backends) (priority: TBD)
-Use `torizon-ab-rollback-test` to ship a deliberately-unhealthy slot. Neither
-backend has had a full greenboot-driven *rollback event* validated yet (only the
-rollback slot being retained).
+### B5 — End-to-end rollback validation (both backends) ✅
+Use `torizon-ab-rollback-test` to ship a deliberately-unhealthy slot. **Done:**
+the rollback event passes for both backends on genericx86-64 (QEMU, cloud),
+verdin-imx8mp and verdin-am62p (hardware, cloud) and colibri-imx6 (hardware,
+local); see `torizon-ab-manifest` `docs/torizon8-port-plan.md` and
+`docs/colibri-imx6-hardware-test.md`. On U-Boot boards U-Boot's boot counting
+replaces the GRUB parts of the AC below.
 **AC (SWUpdate):** device boots the bad slot, greenboot fails,
 `redboot-auto-reboot` reboots, and after `bootlimit` GRUB rolls back to the
 previous good slot; the OS update is reported failed in the cloud.
