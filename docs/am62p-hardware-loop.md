@@ -26,7 +26,7 @@ trap: m920x's LAN and the local LAN both happen to use `192.168.1.x` but are
 | **Mac** | Checkout host + bridge between the two networks | this session | On both: DDNS→m920x, LAN→beerus/board |
 | **Verdin AM62p** | Device under test (DUT), eMMC boot | serial + recovery via beerus | Local LAN (`eth0`) + USB-NCM to beerus |
 
-SSH aliases live in `~/.ssh/config` on the Mac (`m920x`, `beerus`), both using
+SSH aliases live in `~/.ssh/config` on the Mac (`m920x`, `beerus`). The shell
 is **zsh**, which does not word-split unquoted variables, so the options collapse
 into one bogus arg. Use the aliases (or spell options out literally).
 
@@ -50,12 +50,9 @@ Host verdin
   StrictHostKeyChecking no
   UserKnownHostsFile /dev/null
 ```
-sudo, and no provisioning identity, so the deployed artifact is bit-identical to the
 
-```sh
-```
-
-state, reflash it** — the flash loop below is the reset (and the only true factory
+**To reset a device to a clean state, reflash it** — the flash loop below is the
+reset (and the only true factory reset).
 
 ### Serial console (beerus)
 Yavia debug bridge = **Silicon Labs CP2105 dual UART**: interface 0 = **A53
