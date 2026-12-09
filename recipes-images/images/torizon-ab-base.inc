@@ -117,7 +117,6 @@ CORE_IMAGE_BASE_INSTALL:append = " \
     resize-data-helper \
 "
 
-
 # The OS-update engine is backend-specific (selected by the distro).
 CORE_IMAGE_BASE_INSTALL:append:torizon-ab-swupdate = " swupdate"
 CORE_IMAGE_BASE_INSTALL:append:torizon-ab-rauc     = " rauc rauc-conf"

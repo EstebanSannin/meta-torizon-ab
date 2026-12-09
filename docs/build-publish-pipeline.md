@@ -215,7 +215,7 @@ manifest.
 - **Key custody [OPEN]** — where the delegation / image-signing keys live, and
   whether m920x may hold them online (convenient) or signing is gated.
 - Pristine-image invariant is unchanged: the published artifact is
-  bit-identical to what the fleet tests (test == deploy). Test access is only ever
+  bit-identical to what the fleet tests (test == deploy).
 
 ## 9. Later milestones (design intent, not M1)
 

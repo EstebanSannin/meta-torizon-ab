@@ -14,7 +14,7 @@ M1 boot slot A, M2 local A→B, M3 rollback (M4 cloud OTA reuses
   someone at the bench presses recovery / power when asked. There is no
   `dahlia-ctl` here.
 - **Serial console:** UART_A of the Eval Board (Linux `ttymxc0`), 115200 8N1,
-  through a USB-serial adapter on the host. It is the only reliable channel for
+  through a USB-serial adapter on the host.
 - **USB:** the Eval Board's USB OTG port to the host, for recovery flashing.
 - **Images:** `build-colibri-imx6-{rauc,swupdate}/deploy/images/colibri-imx6/`:
   `torizon-minimal-ab-colibri-imx6.wic` (+ `.bmap`), `SPL`, `u-boot.img`
@@ -135,7 +135,6 @@ machine data.
 - Known, not specific to this port: `systemd-networkd-wait-online` fails; "Failed
   unmounting /var" at shutdown; usermount logs an error for RAUC's bundle loop
   device.
-  (a guard for another bench); pass the adapter's `/dev/serial/by-id/` path.
 
 ## Done when
 
