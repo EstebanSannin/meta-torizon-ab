@@ -319,12 +319,9 @@ device pass.
 **AC:** the checklist reproduces flash→provision→update→rollback→persistence on
 QEMU and on real hardware; auto-expand verified on a larger-than-image medium.
 
-baked into any rootfs slot, so the deployed artifact (`.wic`/`.swu`/`.raucb`) is
-**data partition** — never a rootfs slot; a reflash removes it. HW-validated on both
-into the rootfs.
-
 **Reset = reflash (by design).** To restore a device to a clean state, reflash it;
 since the pipeline reflashes for each test image, reflash *is* the reset (and the
+only true factory reset). An earlier serial-driven reset tool (U-Boot boot-env
 defaults → pre-persist initramfs shell → wipe data partition → re-seed) was
 prototyped and worked on am62p, but driving the transient initramfs debug shell
 over serial proved brittle, so it was dropped. **Backlog:** an SSH/console-driven

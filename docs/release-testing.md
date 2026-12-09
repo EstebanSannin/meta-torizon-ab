@@ -3,8 +3,8 @@
 > Status: **DRAFT — design only, nothing implemented.** This is the plan for
 > automatically validating every published build on the local fleet before it is
 > promoted to a "tested" release. It builds on the M1 build+publish pipeline
-> ([build-publish-pipeline.md](./build-publish-pipeline.md)), the on-device test
-> access design ([am62p-hardware-loop.md](./am62p-hardware-loop.md),
+> ([build-publish-pipeline.md](./build-publish-pipeline.md)), the hardware loop
+> ([am62p-hardware-loop.md](./am62p-hardware-loop.md)) and the cloud path
 > ([rauc-cloud-test.md](./rauc-cloud-test.md)). Open items marked **[OPEN]**.
 
 ## 1. Goal
@@ -17,7 +17,7 @@ This is milestone **M2** in the pipeline plan: `build → [test gate] → publis
 
 ## 2. What we already have to build on
 
-  to the **data partition**. So **test == deploy** (the tested artifact is
+- **Pristine image.** **test == deploy** (the tested artifact is
   bit-identical to the shipped one). M2 must preserve this — never test a
   specially-built image.
 - **The build→flash→serial loop** (`am62p-hardware-loop.md`): build on m920x →
@@ -115,7 +115,7 @@ with `write:packages`/`write:updates`/`read:devices`, per `rauc-cloud-test.md`).
 
 ## 8. What the harness needs (reuse first)
 
-  extend it with per-stage assertions (boot banner check, `rauc/swupdate` apply,
+- A **serial driver** on beerus with per-stage assertions (boot banner check, `rauc/swupdate` apply,
   rollback trigger, persistence markers) returning structured pass/fail.
 - A small **cloud driver** (curl + jq, like `ci/publish-release.sh`) for the T3
   provision/upload/launch/poll dance.
@@ -151,4 +151,4 @@ with `write:packages`/`write:updates`/`read:devices`, per `rauc-cloud-test.md`).
 2. **[OPEN]** Relay hardware + how recovery is asserted on Yavia.
 3. **[OPEN]** One board per machine (reflash to switch backend) vs two.
 4. **[OPEN]** Test device lifecycle (persistent vs fresh per run).
-6. **[OPEN]** Where the QEMU x86 gate runs (m920x runner vs beerus).
+5. **[OPEN]** Where the QEMU x86 gate runs (m920x runner vs beerus).

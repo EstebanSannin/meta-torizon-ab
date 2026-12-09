@@ -81,6 +81,7 @@ aktualizr OTA** (provisioned + package uploaded + update launched via the REST A
 reported `Completed`, rollback slot retained). Adding imx8mp was **pure per-machine
 data** in `conf/distro/include/torizon-ab-uboot.inc` — no forked logic. See
 `docs/uboot-rauc-porting.md` (the porting contract), `docs/am62p-hardware-loop.md`
+(build→flash→serial loop), and `docs/rauc-cloud-test.md` (the
 API-driven cloud runbook + real-HW reboot-race finding). Per-machine bootloader glue
 is isolated (`grub-ab`/`uboot-ab`, `rauc-grub-ab`/`rauc-uboot-ab`) so each port is
 tractable. **Efficiency follow-up:** the three imx8mp bring-up bugs (mmc index, stock
@@ -140,4 +141,5 @@ commands, and every gotcha are in `docs/am62p-hardware-loop.md`.
 - Dev signing keys shipped in-tree (`recipes-images/bundle/files/`,
   `recipes-support/rauc/files/keyring.pem`) are **NOT for production**.
 - **Reset a device by reflashing** — the pipeline reflashes for each test image, so
+  reflash *is* the reset (and the only true factory reset).
 - Prefer changes that keep the two backends symmetric behind the seam.
